@@ -1,0 +1,22 @@
+{
+  "name": "lilypad",
+  "version": "1.0.0",
+  "engines": { "claude-code": ">=2.1.327" },
+  "hooks": "./claude/hooks.json",
+  "license": "MIT",
+  "description": "Your GitHub pull requests in a band above the Claude Code prompt, with keys to act on them.",
+  "userConfig": {
+    "bandPerRow": {
+      "type": "number",
+      "title": "Tracked PRs per row",
+      "description": "How many tracked PRs fit on one row of a group in the band, 1 to 6; more start a new row.",
+      "default": 3
+    },
+    "shareTracked": {
+      "type": "boolean",
+      "title": "Share tracked PRs per repo",
+      "description": "Sessions in the same GitHub repo (its worktrees too), or the same folder outside git, show one tracked list. Off: each session keeps its own.",
+      "default": true
+    }
+  }
+}
