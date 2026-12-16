@@ -1,0 +1,109 @@
+name: e2e
+
+# Drives real Claude Code and Pi sessions in a pseudo-terminal: tracking, a click on a pullywog chip,
+# the band's keys. pullywog's main branch is loaded beside lilypad, because its chips hand the click
+# over. A fake model in tests/e2e/model.ts gives the replies, so no API key is needed; `gh` reads
+# pullywog's own PRs with the workflow's token.
+on:
+  push:
+    branches: [main]
+    paths: [claude/**, pi/**, tests/e2e/**, package.json, package-lock.json, .github/workflows/e2e.yml]
+  pull_request:
+    paths: [claude/**, pi/**, tests/e2e/**, package.json, package-lock.json, .github/workflows/e2e.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  claude-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: accodev/pullywog
+          path: .pullywog
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # From the lockfile in .github/tools/test, pinned by hash. Installed outside the checkout: claude plugin validate counts the plugin's files.
+      - name: Install Claude Code
+        run: |
+          cp .github/tools/test/package.json .github/tools/test/package-lock.json "$RUNNER_TEMP"
+          npm ci --prefix "$RUNNER_TEMP" --no-audit --no-fund
+          echo "$RUNNER_TEMP/node_modules/.bin" >> "$GITHUB_PATH"
+      # node-pty and the headless xterm screen.
+      - name: Install the terminal driver
+        run: npm ci
+
+      - name: Run
+        run: npm run e2e:claude
+        env:
+          PULLYWOG_DIR: ${{ github.workspace }}/.pullywog
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-claude-code
+          path: e2e-out
+
+  pi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: accodev/pullywog
+          path: .pullywog
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # From the lockfile in .github/tools/test, pinned by hash. Installed outside the checkout: claude plugin validate counts the plugin's files.
+      - name: Install Pi
+        run: |
+          cp .github/tools/test/package.json .github/tools/test/package-lock.json "$RUNNER_TEMP"
+          npm ci --prefix "$RUNNER_TEMP" --no-audit --no-fund
+          echo "$RUNNER_TEMP/node_modules/.bin" >> "$GITHUB_PATH"
+      # Pi downloads rg and fd from GitHub releases at startup when they are missing. A GitHub outage then
+      # holds startup past the test's prompt, so they come from apt.
+      - name: Install rg and fd
+        run: |
+          sudo apt-get install -y --no-install-recommends ripgrep fd-find
+          sudo ln -sf "$(command -v fdfind)" /usr/local/bin/fd
+
+      # The extension imports pi-tui from the repo's node_modules, the run node-pty and xterm.
+      - name: Install the dev packages
+        run: |
+          npm ci
+          npm ci --prefix .pullywog
+
+      - name: Run
+        run: npm run e2e:pi
+        env:
+          E2E_PI: ${{ runner.temp }}/node_modules/.bin/pi
+          PULLYWOG_DIR: ${{ github.workspace }}/.pullywog
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-pi
+          path: e2e-out
