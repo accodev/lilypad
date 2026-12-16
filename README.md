@@ -76,6 +76,10 @@ pi install npm:@accodev/pullywog
 
 Run `/reload` to load them. pullywog is optional here as well.
 
+If you use pullywog, lilypad needs pullywog 4.0.0 or later: update pullywog first. pullywog 3 draws its own band, and in Pi both bind `Alt+A`.
+
+The two mods ask GitHub separately, so a chip can lag the band by a few minutes.
+
 Pi's regular mode, tmux, Zellij and Screen send no mouse events. There `/lilypad track` and `Alt+A` replace the clicks.
 
 ## Commands

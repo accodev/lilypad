@@ -16,7 +16,7 @@ A plain click on a pullywog chip tracks the PR in lilypad's band. Neither mod im
 
 ## Not carried over
 
-- pullywog 3's tracked lists: lilypad starts empty. The keys changed name (`pullywog-*` to `lilypad-*`), and a migration would read another plugin's store.
+- pullywog 3's tracked lists: lilypad starts empty, by choice: a reset, not a migration. In Claude Code the store keys (`tracked.repo.*`, `tracked.dir.*`, `tracked.<session id>`) live per plugin, so lilypad cannot see pullywog's. In Pi the file is now `lilypad.json`.
 - The `trackedBand` setting: installing lilypad is the switch now.
 
 ## Open
