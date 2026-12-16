@@ -847,3 +847,12 @@ test('clickOf takes what pullywog sends on a click, and nothing else on the bus'
     if (t) assert.ok(/^[\w.-]+\/[\w.-]+$/.test(t.repo) && Number.isInteger(t.number) && t.number > 0)
   }))
 })
+
+test('a second click on a chip that x removed tracks the PR again', () => {
+  const at = (n: number) => ({ repo: 'acme/shop', number: 58, at: n })
+  let items: Tracked[] = withTracked([], clickOf(at(1))!)
+  items = withoutTracked(items, keyFor('acme/shop', 58))
+  assert.deepEqual(items, [])
+  items = withTracked(items, clickOf(at(2))!)
+  assert.deepEqual(items, [{ repo: 'acme/shop', number: 58 }])
+})

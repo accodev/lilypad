@@ -17,7 +17,7 @@ export function chipAt(term: Terminal, n: number): [number, number] | null {
   return null
 }
 
-const click = (term: Terminal, x: number, y: number) => term.write(`\x1b[<0;${x};${y}M\x1b[<0;${x};${y}m`)
+export const click = (term: Terminal, x: number, y: number) => term.write(`\x1b[<0;${x};${y}M\x1b[<0;${x};${y}m`)
 
 // The chip with a ▎ three cells before its # (design R1), when exactly one has it.
 function picked(term: Terminal): number | null {

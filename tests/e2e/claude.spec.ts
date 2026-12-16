@@ -1,6 +1,7 @@
 // Drives real fullscreen Claude Code sessions. The first loads lilypad and pullywog: a plain click on
 // a pullywog chip tracks the PR in lilypad's band, and the band's keys work on it. Then /lilypad, its
-// help and its subcommands. The second loads lilypad alone, without gh: the band's chips draw a ?.
+// help and its subcommands. The second loads pullywog first, so its reply hook sits above lilypad's:
+// a bare /lilypad track still lists the reply's references, and a click still tracks. The third loads lilypad alone, without gh: the band's chips draw a ?.
 // A fake model (model.ts) gives the replies, so no API key is needed. The references point at
 // pullywog's own PRs, which `gh` reads. pullywog comes from PULLYWOG_DIR, or ../pullywog. Run from the
 // repo root after `npm ci` with `npm run e2e:claude`. Each screen is saved as text in e2e-out/. Exit
@@ -9,7 +10,7 @@ import { existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { baseEnv, checkGh, ghSpy, pathWithoutGh, PULLYWOG, REPO, report, ROOT, scratch, sleep, Terminal } from './kit.ts'
 import { startModel } from './model.ts'
-import { A, B, C, checkBand, chipAt } from './claude-band.ts'
+import { A, B, C, checkBand, chipAt, click } from './claude-band.ts'
 
 const ROWS = 50, COLS = 170
 const KEY = 'sk-ant-e2e-fake-key-0000000000000000'
@@ -90,6 +91,28 @@ try {
   checks['/lilypad untrack owner/repo#N'] = await term.wait(t => t.includes(`stopped tracking ${REPO}#${B}`) && !t.includes('tracked prs'), 30, 'untrack')
 } finally {
   await term.stop()
+}
+
+// pullywog first: its hook answers the reply without passing it down, so lilypad hears the
+// reply's references at the end of the turn alone.
+const reversed = new Terminal(['claude', '--plugin-dir', PULLYWOG, '--plugin-dir', ROOT], ROOT, spy.env, ROWS, COLS, 'reversed-')
+try {
+  if (await reversed.wait(t => t.includes('❯'), 60, 'start')) {
+    await sleep(3000)
+    await command(reversed, 'LILYPAD_E2E_REPLY')
+    await reversed.wait(t => t.includes(`#${A}`) && t.includes('⬤'), 120, 'reply')
+    await sleep(8000)
+    reversed.dump('1-reply')
+    await command(reversed, '/lilypad track')
+    checks['pullywog first: /lilypad track lists the reply\'s references'] = await reversed.wait(t => t.includes('newest first, /lilypad track one:') && t.includes(`${REPO}#${C}`) && t.includes(`${REPO}#${A}`), 30, 'track-list')
+    const at = reversed.find(`⬤ #${A}`)
+    if (at) click(reversed, at[0] + 3, at[1])
+    checks['pullywog first: a click on a chip tracks it'] = at !== null && await reversed.wait(() => chipAt(reversed, A) !== null, 30, 'click')
+    await command(reversed, `/lilypad untrack ${REPO}#${A}`)
+    await reversed.wait(t => !t.includes('tracked prs'), 20, 'untrack')
+  } else checks['pullywog first: starts'] = false
+} finally {
+  await reversed.stop()
 }
 
 checkGh(checks, spy.calls())

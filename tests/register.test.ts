@@ -150,6 +150,12 @@ test('a click on a pullywog chip tracks the PR in the band, with actions for the
   await band.press({ key: 'lilypad-x' })
   await clock.settle()
   expect(await band.find({ key: 'lilypad-select-acme/pos-api#1319' })).toBeUndefined()
+
+  // A second click on the same chip writes a new `at`, so it tracks the PR again.
+  await click($, 'acme/pos-api#1319')
+  await clock.settle()
+  await clock.settle()
+  expect(await band.find({ key: 'lilypad-select-acme/pos-api#1319' })).toBeDefined()
 })
 
 test('keeps tracked PRs per session when shareTracked is off', { options: { shareTracked: false }, plugins: [pullywog] }, async ($, on) => {
@@ -157,7 +163,6 @@ test('keeps tracked PRs per session when shareTracked is off', { options: { shar
   const day = 86_400_000
   // The store as a plain object, so the test can read back what the mod wrote.
   const store: Record<string, unknown> = {
-    tracked: [{ repo: 'acme/pos-api', number: 1 }], // the one list 0.4 and 0.5 shared
     'tracked.other': { at: Date.now() - day, items: [{ repo: 'acme/pos-api', number: 1250 }] },
     'tracked.old': { at: Date.now() - 30 * day, items: [{ repo: 'acme/pos-api', number: 2 }] },
   }
@@ -174,9 +179,8 @@ test('keeps tracked PRs per session when shareTracked is off', { options: { shar
   } as const
   const band = await $.ui.mount(bandInput as never)
   await clock.settle()
-  // Nothing of the other session, nor of the old shared list.
+  // Nothing of the other session.
   expect(await band.find({ key: 'lilypad-select-acme/pos-api#1250' })).toBeUndefined()
-  expect(await band.find({ key: 'lilypad-select-acme/pos-api#1' })).toBeUndefined()
 
   await click($, 'acme/pos-api#1319')
   await clock.settle()
@@ -184,9 +188,8 @@ test('keeps tracked PRs per session when shareTracked is off', { options: { shar
   expect(await band.find({ key: 'lilypad-select-acme/pos-api#1319' })).toBeDefined()
   expect(await band.find({ key: 'lilypad-select-acme/pos-api#1250' })).toBeUndefined()
 
-  // Saved under this session; the shared list and the idle session's list are gone, the recent one stays.
+  // Saved under this session; the idle session's list is gone, the recent one stays.
   expect((store['tracked.session-a'] as { items: unknown[] }).items).toEqual([{ repo: 'acme/pos-api', number: 1319 }])
-  expect(store.tracked).toBeUndefined()
   expect(store['tracked.old']).toBeUndefined()
   expect(store['tracked.other']).toBeDefined()
 })
@@ -904,6 +907,20 @@ test('/lilypad track takes #N, owner/repo#N and a GitHub URL; bare, it lists the
   expect(await run('untrack', 'nothing')).toBe('/lilypad untrack owner/repo#1234')
   await clock.settle()
   expect(items()).toEqual(['other/lib#3', 'acme/pos-api#1307'])
+})
+
+test('a bare /lilypad track lists the references of a turn\'s answer, also when no hook draws the reply down to lilypad', async ($, on) => {
+  on('process.run', ($, e) => (e.argv[1] === 'repo' ? ok('acme/pos-api\n') : ok(JSON.stringify({ data: { viewer: { login: 'me' }, repository: {} } }))))
+  on('session.cwd', () => ({ value: '/work/pos-api' }))
+  storeIn(on)
+  on('turn.complete', () => ({ text: '' }))
+  const list = async () => bare((await $.command.run({ command: 'lilypad', args: 'track' } as never)).text).split('\n')
+  const end = (answer: string, extra: Record<string, unknown> = {}) => $.turn.complete({ answer, durationMs: 1, isAborted: false, turnId: `t-${answer.length}`, reason: 'answer', ...extra } as never)
+  await end('See [#1319](https://github.com/acme/pos-api/pull/1319), then other/lib#3.')
+  expect(await list()).toEqual(['newest first, /lilypad track one:', '  other/lib#3', '  acme/pos-api#1319'])
+  // A subagent's answer is no reply the person read.
+  await end('Also acme/pos-api#1307.', { agentId: 'a-1' })
+  expect(await list()).toEqual(['newest first, /lilypad track one:', '  other/lib#3', '  acme/pos-api#1319'])
 })
 
 test('one /lilypad command, with its subcommands in the argument hint', async ($, on) => {

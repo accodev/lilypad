@@ -257,10 +257,9 @@ function loadTracked($: EngineInterface): Promise<void> {
         if (access && cwdRepo === null) void cwdRepoNow($)
       })
     } catch {}
-    // Drop the lists idle past TRACKED_TTL_MS, and the one list 0.4 and 0.5 shared.
+    // Drop the lists idle past TRACKED_TTL_MS.
     for (const key of await $.store.keys()) {
-      if (key === 'tracked') await $.store.delete(key)
-      else if (key.startsWith('tracked.') && key !== listKey) {
+      if (key.startsWith('tracked.') && key !== listKey) {
         const other = (await $.store.get(key)) as SavedList | undefined
         if (!other || typeof other.at !== 'number' || Date.now() - other.at > TRACKED_TTL_MS) await $.store.delete(key)
       }
@@ -1001,6 +1000,16 @@ export const register: Register = (on, options) => {
     return out
   }).catch(($, e, next) => next(e))
   // Replies only feed a bare /lilypad track its list: the drawing stays the next hook's.
+  // pullywog answers a reply with references without passing it down, so when it sits above
+  // lilypad this hook never hears the reply: the end of the turn carries it whatever the order.
+  on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined && e.answer) {
+      const refs = refsIn(e.answer)
+      if (refs.length) remember(`turn-${e.turnId}`, refs)
+    }
+    return next(e)
+  })
+  // A resumed transcript ends no turn: its replies are heard as they draw.
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     const refs = refsIn(e.props.text)
     if (refs.length) remember(e.requestId, refs)
