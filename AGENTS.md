@@ -1,6 +1,6 @@
 # AGENTS.md
 
-lilypad is a Claude Code mod and a Pi extension. It keeps tracked GitHub PRs in a band above the prompt. It was split out of pullywog 3.1.0; pullywog 4.0.0 keeps the chips and cards in replies and hands a plain click on a chip to lilypad. The design and open questions are in `docs/handover.md`.
+lilypad is a Claude Code mod and a Pi extension. It keeps tracked GitHub PRs in a band above the prompt. pullywog draws the chips and cards in replies and hands a plain click on a chip to lilypad. The design and open questions are in `docs/handover.md`.
 
 ## Feature parity: the first rule
 
