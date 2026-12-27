@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { readFileSync } from 'node:fs'
 import {
   clickOf, DOT, paint, bandLines, bottomLine, cfHtml, chip, linkFormats, columnsFor, mergeHint, findRefs, groupOf, keyFor, keysFor, listName, pruned, query, sameList, step, toItem, HELP_WIDTH, USAGE, NOBODY, mineOf, quotaLow, QUOTA_FLOOR, type Mine, type Quota, parseCommand, unknownLine, helpLines, githubLine, nextCheck, parseRef, withTracked, withoutTracked, readGh, TRACKED_TTL_MS, ERROR_TTL_MS, FAST_MS, MINE_MS, SLOW_MS, GRAPHQL_URL, LIMIT_MS, TOKEN_RETRY_MS, classifyAccess, duePolls, entryDelay, githubClient, isDue, nextSched, pollDelay, rateLimit, rateMessage, readAnswer, repoEntries, type Fetcher, type Sched, type Runner, type Band, type Entry, type Item, type Raw, type Style, type Tracked, toAsk, MAX_PARK_MS,
